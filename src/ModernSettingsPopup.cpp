@@ -229,7 +229,8 @@ void ModernSettingsPopup::buildTabContent(Tab tab) {
             {"Custom","Soft","Dreamy","Neon","Sunset","Frost","Fire","Noir","Pastel","Intense","Nature","Butter Glow","Nostalgic Bloom","Memories"}));
         addRow(makeFloatRow(listW, "bloom-threshold", "Bloom Threshold", 0.f, 1.f, 0.05f));
         addRow(makeFloatRow(listW, "bloom-intensity", "Bloom Intensity", 0.f, 1.5f, 0.05f));
-        addRow(makeFloatRow(listW, "bloom-radius", "Bloom Radius", 0.f, 16.f, 1.f));
+        addRow(makeFloatRow(listW, "bloom-radius", "Bloom Radius", 0.f, 25
+           .f, 1.f));
         addRow(makeBoolRow(listW, "dynamic-bloom-enabled", "Dynamic Pulse Bloom", "Auto-pulsating bloom glow."));
         addRow(makeDivider(listW));
 
