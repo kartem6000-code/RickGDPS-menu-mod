@@ -15,8 +15,8 @@ using namespace geode::prelude;
 
 namespace {
 
-    constexpr GLfloat kBlurKernelRadius = 3.f;
-    constexpr GLfloat kBlurWideStep = 1.41421356f;
+    constexpr GLfloat kBlurKernelRadius = 4.f;
+    constexpr GLfloat kBlurWideStep = 1.15f;
 
 } // namespace
 
@@ -111,10 +111,11 @@ namespace bv::render {
             return true;
         }
 
-        auto const halfWidth = (width + 1) / 2;
-        auto const halfHeight = (height + 1) / 2;
-        if (!gl::allocateTexture(m_bloomTexture, halfWidth, halfHeight) ||
-            !gl::allocateTexture(m_horizontalTexture, halfWidth, halfHeight)) {
+        // 0.75x resolution instead of 0.5x eliminates pixelation at large radii
+        auto const bloomWidth = (width * 3 + 3) / 4;
+        auto const bloomHeight = (height * 3 + 3) / 4;
+        if (!gl::allocateTexture(m_bloomTexture, bloomWidth, bloomHeight) ||
+            !gl::allocateTexture(m_horizontalTexture, bloomWidth, bloomHeight)) {
             log::error("Unable to allocate {}x{} bloom textures", width, height);
             destroyResources();
             return false;
@@ -134,13 +135,13 @@ namespace bv::render {
 
         glUseProgram(m_programs[0].handle);
         glUniform2f(
-            m_programs[0].offset, 1.f / static_cast<GLfloat>(width), 1.f / static_cast<GLfloat>(height)
+            m_programs[0].offset, 1.f / static_cast<GLfloat>(bloomWidth), 1.f / static_cast<GLfloat>(bloomHeight)
         );
 
         m_width = width;
         m_height = height;
-        m_halfWidth = halfWidth;
-        m_halfHeight = halfHeight;
+        m_halfWidth = bloomWidth;
+        m_halfHeight = bloomHeight;
         updateBlurStep();
         return true;
     }
@@ -168,8 +169,6 @@ namespace bv::render {
     void BloomRenderer::apply(GLuint inputTexture, RenderTarget const& target) {
         assert(m_programs[0].handle != 0 && inputTexture != 0);
 
-        // Bloom owns the full target. Never inherit the game's clipping or
-        // blend state, which can otherwise make its passes appear invisible.
         glDisable(GL_BLEND);
         glDisable(GL_DEPTH_TEST);
         glDisable(GL_SCISSOR_TEST);
@@ -182,6 +181,7 @@ namespace bv::render {
         glBindTexture(GL_TEXTURE_2D, inputTexture);
         FullscreenQuad::draw();
 
+        // First dual-pass Gaussian blur
         glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffers[1]);
         glUseProgram(m_programs[1].handle);
         glUniform2f(m_programs[1].offset, m_blurStepX, 0.f);
@@ -190,6 +190,17 @@ namespace bv::render {
 
         glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffers[0]);
         glUniform2f(m_programs[1].offset, 0.f, m_blurStepY);
+        glBindTexture(GL_TEXTURE_2D, m_horizontalTexture);
+        FullscreenQuad::draw();
+
+        // Second sub-pixel offset blur pass for ultra-smooth large radii (up to 20)
+        glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffers[1]);
+        glUniform2f(m_programs[1].offset, m_blurStepX * 0.5f, 0.f);
+        glBindTexture(GL_TEXTURE_2D, m_bloomTexture);
+        FullscreenQuad::draw();
+
+        glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffers[0]);
+        glUniform2f(m_programs[1].offset, 0.f, m_blurStepY * 0.5f);
         glBindTexture(GL_TEXTURE_2D, m_horizontalTexture);
         FullscreenQuad::draw();
 
