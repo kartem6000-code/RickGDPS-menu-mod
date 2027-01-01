@@ -383,7 +383,7 @@ protected:
             addRow(makeBoolRow(listW, "enable-bloom", "Bloom Glow"));
             addRow(makeFloatRow(listW, "bloom-intensity", "Bloom Intensity", 0.f, 3.f, 0.1f));
             addRow(makeFloatRow(listW, "bloom-threshold", "Bloom Threshold", 0.f, 1.f, 0.05f));
-            addRow(makeFloatRow(listW, "bloom-radius", "Bloom Radius", 0.f, 16.f, 1.f));
+            addRow(makeFloatRow(listW, "bloom-radius", "Bloom Radius", 0.f, 23.f, 1.f));
             addRow(makeBoolRow(listW, "enable-chromatic", "Chromatic Aberration"));
             addRow(makeFloatRow(listW, "chromatic-offset", "Chromatic Offset", 0.f, 10.f, 0.5f));
 
